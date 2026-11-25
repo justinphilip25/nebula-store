@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Database
+backend/nebula.db
+
+# Uploads (user-generated)
+backend/uploads/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Frontend build
+frontend/dist/
+
+# Screenshots
+screenshots/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+
+# Test files
+Desktop/
+testnative/
