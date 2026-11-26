@@ -66,7 +66,7 @@ function triggerBrowserDownload(url: string) {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = localStorage.getItem("nebula-theme");
-    return saved === "light" ? "light" : "dark";
+    return saved === "dark" ? "dark" : "light";
   });
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [installed, setInstalled] = useState<Record<string, boolean>>({});
