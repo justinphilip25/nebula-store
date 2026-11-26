@@ -1,17 +1,22 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Loader2, LogIn, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { SectionHeading } from "../components/SectionHeading";
+import { AppMark } from "../components/AppMark";
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isAuthenticated) navigate("/", { replace: true });
+  }, [isAuthenticated, navigate]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -29,7 +34,14 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <SectionHeading title="Welcome back" eyebrow="Sign in to your Nebula account" />
+      <div className="flex items-center gap-4">
+        <AppMark className="h-12 w-12 shrink-0" />
+        <SectionHeading
+          className="mb-0"
+          title="Welcome back"
+          eyebrow="Sign in to your Nebula account"
+        />
+      </div>
       <motion.form
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}

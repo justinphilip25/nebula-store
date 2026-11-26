@@ -1,13 +1,135 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Nebula Store">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7C5CFF" />
-      <stop offset="0.55" stop-color="#22D3EE" />
-      <stop offset="1" stop-color="#FF5C8A" />
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B1533" />
+      <stop offset="0.52" stop-color="#0C0D18" />
+      <stop offset="1" stop-color="#06070E" />
+    </linearGradient>
+
+    <radialGradient id="nebulaViolet" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.8" />
+      <stop offset="0.55" stop-color="#6D28D9" stop-opacity="0.25" />
+      <stop offset="1" stop-color="#6D28D9" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="nebulaCyan" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.55" />
+      <stop offset="0.6" stop-color="#0891B2" stop-opacity="0.14" />
+      <stop offset="1" stop-color="#0891B2" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="nebulaPink" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FF5C8A" stop-opacity="0.5" />
+      <stop offset="0.65" stop-color="#DB2777" stop-opacity="0.12" />
+      <stop offset="1" stop-color="#DB2777" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="planet" cx="0.34" cy="0.28" r="0.85">
+      <stop offset="0" stop-color="#D8CBFF" />
+      <stop offset="0.3" stop-color="#9B7BFF" />
+      <stop offset="0.66" stop-color="#6338F0" />
+      <stop offset="1" stop-color="#2A1160" />
+    </radialGradient>
+
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#C4B5FD" />
+      <stop offset="0.34" stop-color="#8B6BFF" />
+      <stop offset="0.63" stop-color="#22D3EE" />
+      <stop offset="0.86" stop-color="#FF5C8A" />
+      <stop offset="1" stop-color="#FFB08A" />
+    </linearGradient>
+
+    <radialGradient id="specular" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.62" />
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="gloss" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.14" />
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.03" />
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="12" />
+    </filter>
+    <filter id="tiny" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="3" />
+    </filter>
+
+    <clipPath id="tileClip">
+      <rect width="512" height="512" rx="112" />
+    </clipPath>
+    <clipPath id="ringFront">
+      <rect x="0" y="258" width="512" height="254" />
+    </clipPath>
+    <clipPath id="planetClip">
+      <circle cx="256" cy="256" r="103" />
+    </clipPath>
+
+    <linearGradient id="rim" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55" />
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0.35" />
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="#0B0D16" />
-  <circle cx="32" cy="32" r="15" fill="none" stroke="url(#g)" stroke-width="4" />
-  <circle cx="32" cy="17" r="5" fill="url(#g)" />
-  <circle cx="32" cy="32" r="3" fill="#fff" opacity="0.9" />
+
+  <g clip-path="url(#tileClip)">
+    <rect width="512" height="512" fill="url(#tile)" />
+
+    <!-- nebula clouds -->
+    <circle cx="150" cy="104" r="250" fill="url(#nebulaViolet)" />
+    <circle cx="430" cy="430" r="235" fill="url(#nebulaCyan)" />
+    <circle cx="452" cy="96" r="190" fill="url(#nebulaPink)" />
+
+    <!-- stars -->
+    <g fill="#FFFFFF">
+      <circle cx="92" cy="196" r="2.6" opacity="0.75" />
+      <circle cx="140" cy="330" r="1.8" opacity="0.5" />
+      <circle cx="72" cy="402" r="2.2" opacity="0.35" />
+      <circle cx="404" cy="168" r="2.4" opacity="0.7" />
+      <circle cx="438" cy="322" r="1.7" opacity="0.45" />
+      <circle cx="356" cy="86" r="1.9" opacity="0.55" />
+      <circle cx="188" cy="86" r="2" opacity="0.6" />
+      <circle cx="356" cy="438" r="2.1" opacity="0.4" />
+    </g>
+
+    <!-- top gloss -->
+    <rect width="512" height="512" fill="url(#gloss)" />
+    <path d="M-40 300 L300 -40 L392 -40 L-40 392 Z" fill="#FFFFFF" opacity="0.035" />
+  </g>
+
+  <!-- orbit ring behind planet -->
+  <g transform="rotate(-20 256 258)">
+    <ellipse cx="256" cy="258" rx="188" ry="62" fill="none" stroke="url(#ring)" stroke-width="15" opacity="0.5" filter="url(#soft)" />
+    <ellipse cx="256" cy="258" rx="188" ry="62" fill="none" stroke="url(#ring)" stroke-width="13" />
+  </g>
+
+  <!-- planet -->
+  <circle cx="256" cy="256" r="104" fill="url(#planet)" />
+  <g clip-path="url(#planetClip)">
+    <ellipse cx="256" cy="196" rx="150" ry="24" fill="#FFFFFF" opacity="0.05" transform="rotate(-14 256 196)" />
+    <ellipse cx="256" cy="302" rx="165" ry="36" fill="#FFFFFF" opacity="0.055" transform="rotate(-14 256 302)" />
+    <ellipse cx="256" cy="362" rx="180" ry="54" fill="#0B0620" opacity="0.3" transform="rotate(-14 256 362)" />
+  </g>
+  <circle cx="256" cy="256" r="104" fill="none" stroke="url(#rim)" stroke-width="2.5" />
+  <ellipse cx="222" cy="218" rx="52" ry="38" fill="url(#specular)" transform="rotate(-28 222 218)" />
+
+  <!-- orbit ring in front -->
+  <g transform="rotate(-20 256 258)">
+    <g clip-path="url(#ringFront)">
+      <ellipse cx="256" cy="258" rx="188" ry="62" fill="none" stroke="url(#ring)" stroke-width="13" />
+    </g>
+  </g>
+
+  <!-- orbiting moon + sparkle -->
+  <circle cx="404" cy="318" r="12" fill="#E7DBFF" filter="url(#tiny)" opacity="0.85" />
+  <circle cx="404" cy="318" r="7" fill="#FFFFFF" />
+
+  <g fill="#FFFFFF">
+    <path d="M118 120 l5 14 14 5 -14 5 -5 14 -5 -14 -14 -5 14 -5 Z" opacity="0.85" />
+    <circle cx="158" cy="166" r="3.2" opacity="0.7" />
+    <circle cx="96" cy="150" r="2" opacity="0.45" />
+  </g>
+
+  <!-- tile edge light -->
+  <rect x="2" y="2" width="508" height="508" rx="110" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="2.5" />
 </svg>

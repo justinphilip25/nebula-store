@@ -1,12 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Loader2, UserPlus } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { SectionHeading } from "../components/SectionHeading";
+import { AppMark } from "../components/AppMark";
 
 export function RegisterPage() {
-  const { register } = useAuth();
+  const { register, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({
     username: "",
@@ -17,6 +18,10 @@ export function RegisterPage() {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isAuthenticated) navigate("/", { replace: true });
+  }, [isAuthenticated, navigate]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -49,7 +54,14 @@ export function RegisterPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <SectionHeading title="Create your account" eyebrow="Join the Nebula community" />
+      <div className="flex items-center gap-4">
+        <AppMark className="h-12 w-12 shrink-0" />
+        <SectionHeading
+          className="mb-0"
+          title="Create your account"
+          eyebrow="Join the Nebula community"
+        />
+      </div>
       <motion.form
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
