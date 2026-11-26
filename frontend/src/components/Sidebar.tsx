@@ -2,17 +2,22 @@ import { NavLink, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ArrowUpRight,
+  Code2,
+  Crown,
   Download,
   Heart,
   Home,
   LayoutGrid,
+  LogIn,
   Sparkles,
   Gamepad2,
   UploadCloud,
+  User,
 } from "lucide-react";
 import { useAsync } from "../lib/hooks";
 import { api } from "../lib/api";
 import { useStore } from "../context/StoreContext";
+import { useAuth } from "../context/AuthContext";
 import { Logo } from "./Logo";
 import { CategoryIcon } from "./CategoryIcon";
 import { cn } from "../lib/utils";
@@ -29,6 +34,7 @@ const primary = [
 export function Sidebar() {
   const { data: categories } = useAsync(api.categories);
   const { notify, installed, revision } = useStore();
+  const { user, isAuthenticated } = useAuth();
   const { data: library } = useAsync(api.library, [revision]);
   const installedCount =
     library?.length ?? Object.values(installed).filter(Boolean).length;
@@ -82,6 +88,59 @@ export function Sidebar() {
             </NavLink>
           ))}
         </div>
+
+        {isAuthenticated && (
+          <>
+            <div className="mb-2 mt-5 flex items-center justify-between px-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-faint">Account</p>
+              <User size={11} className="text-faint" />
+            </div>
+            <div className="space-y-0.5">
+              <Link
+                to="/profile"
+                className="group flex items-center gap-3 rounded-xl px-3 py-2 text-[12.5px] text-muted transition hover:bg-raised hover:text-ink"
+              >
+                <span className="grid h-6 w-6 place-items-center rounded-lg bg-brand/10 text-brand-soft">
+                  <User size={12} />
+                </span>
+                <span className="flex-1 truncate">Profile</span>
+              </Link>
+              {(user?.role === "developer" || user?.role === "admin") && (
+                <Link
+                  to="/developer"
+                  className="group flex items-center gap-3 rounded-xl px-3 py-2 text-[12.5px] text-muted transition hover:bg-raised hover:text-ink"
+                >
+                  <span className="grid h-6 w-6 place-items-center rounded-lg bg-aqua/10 text-aqua">
+                    <Code2 size={12} />
+                  </span>
+                  <span className="flex-1 truncate">Developer</span>
+                </Link>
+              )}
+              {user?.role === "admin" && (
+                <Link
+                  to="/admin"
+                  className="group flex items-center gap-3 rounded-xl px-3 py-2 text-[12.5px] text-muted transition hover:bg-raised hover:text-ink"
+                >
+                  <span className="grid h-6 w-6 place-items-center rounded-lg bg-amber-400/10 text-amber-500">
+                    <Crown size={12} />
+                  </span>
+                  <span className="flex-1 truncate">Admin</span>
+                </Link>
+              )}
+            </div>
+          </>
+        )}
+
+        {!isAuthenticated && (
+          <div className="mb-2 mt-5 px-3">
+            <Link
+              to="/login"
+              className="flex items-center gap-3 rounded-xl bg-gradient-to-r from-brand to-brand-soft px-3 py-2.5 text-[12.5px] font-semibold text-white shadow-glow transition hover:brightness-110"
+            >
+              <LogIn size={15} /> Sign in
+            </Link>
+          </div>
+        )}
 
         <div className="mb-2 mt-7 flex items-center justify-between px-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-faint">Browse</p>

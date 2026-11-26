@@ -3,8 +3,12 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bell,
+  Code2,
+  Crown,
   Download,
   Heart,
+  LogIn,
+  LogOut,
   Moon,
   Search,
   Sparkles,
@@ -15,10 +19,12 @@ import {
 import { Logo } from "./Logo";
 import { SearchPalette } from "./SearchPalette";
 import { useStore } from "../context/StoreContext";
+import { useAuth } from "../context/AuthContext";
 import { cn } from "../lib/utils";
 
 export function Topbar() {
   const { theme, toggleTheme, notify } = useStore();
+  const { user, isAuthenticated, logout } = useAuth();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -119,11 +125,20 @@ export function Topbar() {
                 )}
                 aria-label="Account menu"
               >
-                <span className="relative grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-brand via-[#A855F7] to-aqua text-[11px] font-bold text-white">
-                  J
-                  <span className="absolute inset-0 bg-[radial-gradient(100%_60%_at_30%_0%,rgba(255,255,255,.5),transparent)]" />
+                {isAuthenticated && user ? (
+                  <span className="relative grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-brand via-[#A855F7] to-aqua text-[11px] font-bold text-white">
+                    {user.avatar}
+                    <span className="absolute inset-0 bg-[radial-gradient(100%_60%_at_30%_0%,rgba(255,255,255,.5),transparent)]" />
+                  </span>
+                ) : (
+                  <span className="relative grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-brand via-[#A855F7] to-aqua text-[11px] font-bold text-white">
+                    <User size={14} />
+                    <span className="absolute inset-0 bg-[radial-gradient(100%_60%_at_30%_0%,rgba(255,255,255,.5),transparent)]" />
+                  </span>
+                )}
+                <span className="hidden text-[12px] font-semibold sm:block">
+                  {isAuthenticated && user ? user.display_name : "Guest"}
                 </span>
-                <span className="hidden text-[12px] font-semibold sm:block">Justin</span>
               </button>
 
               <AnimatePresence>
@@ -135,58 +150,129 @@ export function Topbar() {
                     transition={{ duration: 0.16 }}
                     className="absolute right-0 top-11 w-60 overflow-hidden rounded-2xl border border-line bg-card p-1.5 shadow-card"
                   >
-                    <div className="flex items-center gap-2.5 rounded-xl px-2.5 py-2.5">
-                      <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-brand to-aqua text-[12px] font-bold text-white">
-                        J
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-[12.5px] font-semibold">Justin</p>
-                        <p className="truncate text-[10.5px] text-muted">justin@nebula.app</p>
-                      </div>
-                    </div>
-                    <div className="my-1 h-px bg-line" />
-                    {[
-                      { to: "/publish", label: "Publish app", icon: UploadCloud },
-                      { to: "/library", label: "My apps", icon: Download },
-                      { to: "/wishlist", label: "Wishlist", icon: Heart },
-                      { to: "/search", label: "Browse everything", icon: Sparkles },
-                    ].map((item) => (
-                      <Link
-                        key={item.to}
-                        to={item.to}
-                        onClick={() => setMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12px] text-muted transition hover:bg-raised hover:text-ink"
-                      >
-                        <item.icon size={14} />
-                        {item.label}
-                      </Link>
-                    ))}
-                    <div className="my-1 h-px bg-line" />
-                    <button
-                      onClick={() => {
-                        toggleTheme();
-                        setMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[12px] text-muted transition hover:bg-raised hover:text-ink"
-                    >
-                      {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
-                      Switch to {theme === "dark" ? "light" : "dark"} mode
-                    </button>
-                    <button
-                      onClick={() => {
-                        setMenuOpen(false);
-                        notify({
-                          title: "Profile settings",
-                          description: "This demo keeps things simple.",
-                          icon: "👤",
-                          tone: "info",
-                        });
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[12px] text-muted transition hover:bg-raised hover:text-ink"
-                    >
-                      <User size={14} />
-                      Profile settings
-                    </button>
+                    {isAuthenticated && user ? (
+                      <>
+                        <div className="flex items-center gap-2.5 rounded-xl px-2.5 py-2.5">
+                          <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-brand to-aqua text-[12px] font-bold text-white">
+                            {user.avatar}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[12.5px] font-semibold">{user.display_name}</p>
+                            <p className="truncate text-[10.5px] text-muted">@{user.username} · {user.role}</p>
+                          </div>
+                        </div>
+                        <div className="my-1 h-px bg-line" />
+                        {[
+                          { to: "/profile", label: "Profile", icon: User },
+                          { to: "/library", label: "My apps", icon: Download },
+                          { to: "/wishlist", label: "Wishlist", icon: Heart },
+                          { to: "/publish", label: "Publish app", icon: UploadCloud },
+                        ].map((item) => (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            onClick={() => setMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12px] text-muted transition hover:bg-raised hover:text-ink"
+                          >
+                            <item.icon size={14} />
+                            {item.label}
+                          </Link>
+                        ))}
+                        {(user.role === "developer" || user.role === "admin") && (
+                          <Link
+                            to="/developer"
+                            onClick={() => setMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12px] text-muted transition hover:bg-raised hover:text-ink"
+                          >
+                            <Code2 size={14} /> Developer portal
+                          </Link>
+                        )}
+                        {user.role === "admin" && (
+                          <Link
+                            to="/admin"
+                            onClick={() => setMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12px] text-muted transition hover:bg-raised hover:text-ink"
+                          >
+                            <Crown size={14} /> Admin dashboard
+                          </Link>
+                        )}
+                        <div className="my-1 h-px bg-line" />
+                        <button
+                          onClick={() => {
+                            toggleTheme();
+                            setMenuOpen(false);
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[12px] text-muted transition hover:bg-raised hover:text-ink"
+                        >
+                          {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+                          Switch to {theme === "dark" ? "light" : "dark"} mode
+                        </button>
+                        <button
+                          onClick={() => {
+                            logout();
+                            setMenuOpen(false);
+                            notify({ title: "Signed out", tone: "info" });
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[12px] text-muted transition hover:bg-raised hover:text-red-400"
+                        >
+                          <LogOut size={14} /> Sign out
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2.5 rounded-xl px-2.5 py-2.5">
+                          <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-brand to-aqua text-[12px] font-bold text-white">
+                            ?
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[12.5px] font-semibold">Guest</p>
+                            <p className="truncate text-[10.5px] text-muted">Sign in to sync your library</p>
+                          </div>
+                        </div>
+                        <div className="my-1 h-px bg-line" />
+                        {[
+                          { to: "/library", label: "My apps", icon: Download },
+                          { to: "/wishlist", label: "Wishlist", icon: Heart },
+                          { to: "/search", label: "Browse everything", icon: Sparkles },
+                          { to: "/publish", label: "Publish app", icon: UploadCloud },
+                        ].map((item) => (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            onClick={() => setMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12px] text-muted transition hover:bg-raised hover:text-ink"
+                          >
+                            <item.icon size={14} />
+                            {item.label}
+                          </Link>
+                        ))}
+                        <div className="my-1 h-px bg-line" />
+                        <button
+                          onClick={() => {
+                            toggleTheme();
+                            setMenuOpen(false);
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[12px] text-muted transition hover:bg-raised hover:text-ink"
+                        >
+                          {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+                          Switch to {theme === "dark" ? "light" : "dark"} mode
+                        </button>
+                        <Link
+                          to="/login"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex w-full items-center gap-2.5 rounded-xl bg-gradient-to-r from-brand to-brand-soft px-2.5 py-2 text-left text-[12px] font-semibold text-white transition hover:brightness-110"
+                        >
+                          <LogIn size={14} /> Sign in
+                        </Link>
+                        <Link
+                          to="/register"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex w-full items-center gap-2.5 rounded-xl border border-line px-2.5 py-2 text-left text-[12px] text-muted transition hover:bg-raised hover:text-ink"
+                        >
+                          <User size={14} /> Create account
+                        </Link>
+                      </>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -194,7 +280,6 @@ export function Topbar() {
           </div>
         </div>
       </header>
-
       <SearchPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </>
   );

@@ -12,9 +12,12 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal, Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+import bcrypt
+import jwt
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -37,6 +40,12 @@ GRADIENTS = [
     ("#34D399", "#059669"),
     ("#FB7185", "#E11D48"),
 ]
+
+JWT_SECRET = os.environ.get("NEBULA_JWT_SECRET", "nebula-store-secret-key-change-in-production-2026")
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRE_HOURS = 72
+
+security = HTTPBearer(auto_error=False)
 
 app = FastAPI(title="Nebula Store API", version="1.0.0")
 app.add_middleware(
@@ -103,6 +112,35 @@ def init_db() -> None:
             date TEXT NOT NULL,
             helpful INTEGER NOT NULL DEFAULT 0
         );
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            display_name TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'user',
+            avatar TEXT NOT NULL DEFAULT 'U',
+            created_at TEXT NOT NULL,
+            last_login TEXT
+        );
+        CREATE TABLE IF NOT EXISTS user_library (
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            app_id INTEGER NOT NULL REFERENCES apps(id),
+            installed INTEGER NOT NULL DEFAULT 0,
+            wishlist INTEGER NOT NULL DEFAULT 0,
+            installed_at TEXT,
+            PRIMARY KEY (user_id, app_id)
+        );
+        CREATE TABLE IF NOT EXISTS app_submissions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            app_id INTEGER REFERENCES apps(id),
+            status TEXT NOT NULL DEFAULT 'pending',
+            submitted_at TEXT NOT NULL,
+            reviewed_at TEXT,
+            reviewer_id INTEGER REFERENCES users(id),
+            notes TEXT
+        );
         """
     )
 
@@ -116,6 +154,24 @@ def init_db() -> None:
     ):
         if column not in existing:
             cur.execute(f"ALTER TABLE apps ADD COLUMN {column} {ddl}")
+
+    # Seed default users if none exist
+    if cur.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"] == 0:
+        admin_hash = bcrypt.hashpw("admin123".encode(), bcrypt.gensalt()).decode()
+        cur.execute(
+            "INSERT INTO users (username, email, password_hash, display_name, role, avatar, created_at) VALUES (?,?,?,?,?,?,?)",
+            ("admin", "admin@nebula.app", admin_hash, "Administrator", "admin", "A", datetime.now().isoformat(timespec="seconds")),
+        )
+        dev_hash = bcrypt.hashpw("dev123".encode(), bcrypt.gensalt()).decode()
+        cur.execute(
+            "INSERT INTO users (username, email, password_hash, display_name, role, avatar, created_at) VALUES (?,?,?,?,?,?,?)",
+            ("developer", "dev@nebula.app", dev_hash, "Developer", "developer", "D", datetime.now().isoformat(timespec="seconds")),
+        )
+        user_hash = bcrypt.hashpw("user123".encode(), bcrypt.gensalt()).decode()
+        cur.execute(
+            "INSERT INTO users (username, email, password_hash, display_name, role, avatar, created_at) VALUES (?,?,?,?,?,?,?)",
+            ("user", "user@nebula.app", user_hash, "Justin", "user", "J", datetime.now().isoformat(timespec="seconds")),
+        )
 
     if cur.execute("SELECT COUNT(*) AS n FROM apps").fetchone()["n"] == 0:
         for index, item in enumerate(APPS):
@@ -289,6 +345,86 @@ def resolve_upload(relative_path: Optional[str]) -> Path:
     return path
 
 
+# ------------------------------------------------------------------ auth helpers
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+
+def verify_password(password: str, hashed: str) -> bool:
+    try:
+        return bcrypt.checkpw(password.encode(), hashed.encode())
+    except Exception:
+        return False
+
+
+def create_access_token(user_id: int, username: str, role: str) -> str:
+    payload = {
+        "sub": str(user_id),
+        "username": username,
+        "role": role,
+        "exp": datetime.utcnow() + timedelta(hours=JWT_EXPIRE_HOURS),
+        "iat": datetime.utcnow(),
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def decode_token(token: str) -> Optional[dict]:
+    try:
+        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+    except (jwt.ExpiredSignatureError, jwt.InvalidTokenError):
+        return None
+
+
+def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)) -> Optional[dict]:
+    if not credentials:
+        return None
+    payload = decode_token(credentials.credentials)
+    if not payload:
+        return None
+    conn = connect()
+    row = conn.execute("SELECT id, username, email, display_name, role, avatar, created_at FROM users WHERE id = ?", (int(payload["sub"]),)).fetchone()
+    conn.close()
+    if not row:
+        return None
+    return {
+        "id": row["id"],
+        "username": row["username"],
+        "email": row["email"],
+        "display_name": row["display_name"],
+        "role": row["role"],
+        "avatar": row["avatar"],
+        "created_at": row["created_at"],
+    }
+
+
+def require_auth(user: Optional[dict] = Depends(get_current_user)) -> dict:
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    return user
+
+
+def require_role(*roles: str):
+    def checker(user: dict = Depends(require_auth)) -> dict:
+        if user["role"] not in roles:
+            raise HTTPException(status_code=403, detail="Insufficient permissions")
+        return user
+    return checker
+
+
+def serialize_user(row: sqlite3.Row) -> dict:
+    return {
+        "id": row["id"],
+        "username": row["username"],
+        "email": row["email"],
+        "display_name": row["display_name"],
+        "role": row["role"],
+        "avatar": row["avatar"],
+        "created_at": row["created_at"],
+        "last_login": row["last_login"],
+    }
+
+
 def native_row_or_404(slug: str) -> sqlite3.Row:
     conn = connect()
     row = conn.execute(
@@ -323,6 +459,23 @@ class ReviewPayload(BaseModel):
     author: str = Field(min_length=1, max_length=60)
     rating: int = Field(ge=1, le=5)
     text: str = Field(min_length=2, max_length=1000)
+
+
+class RegisterPayload(BaseModel):
+    username: str = Field(min_length=3, max_length=30, pattern=r"^[a-zA-Z0-9_]+$")
+    email: str = Field(min_length=5, max_length=120)
+    password: str = Field(min_length=6, max_length=128)
+    display_name: str = Field(min_length=1, max_length=60)
+
+
+class LoginPayload(BaseModel):
+    username: str
+    password: str
+
+
+class UpdateProfilePayload(BaseModel):
+    display_name: Optional[str] = Field(None, min_length=1, max_length=60)
+    email: Optional[str] = Field(None, min_length=5, max_length=120)
 
 
 # --------------------------------------------------------------------- routes
@@ -755,6 +908,219 @@ def reveal_app(slug: str) -> dict:
     except OSError as exc:
         raise HTTPException(status_code=500, detail=f"Could not open Explorer: {exc}") from exc
     return {"revealed": True, "path": str(path)}
+
+
+# ---------------------------------------------------------------------- auth routes
+
+@app.post("/api/auth/register")
+def register(payload: RegisterPayload) -> dict:
+    conn = connect()
+    if conn.execute("SELECT 1 FROM users WHERE username = ?", (payload.username,)).fetchone():
+        conn.close()
+        raise HTTPException(status_code=409, detail="Username already taken")
+    if conn.execute("SELECT 1 FROM users WHERE email = ?", (payload.email,)).fetchone():
+        conn.close()
+        raise HTTPException(status_code=409, detail="Email already registered")
+    password_hash = hash_password(payload.password)
+    avatar = payload.display_name.strip()[0].upper()
+    cur = conn.execute(
+        "INSERT INTO users (username, email, password_hash, display_name, role, avatar, created_at) VALUES (?,?,?,?,?,?,?)",
+        (payload.username, payload.email, password_hash, payload.display_name.strip(), "user", avatar, datetime.now().isoformat(timespec="seconds")),
+    )
+    conn.commit()
+    user_id = cur.lastrowid
+    conn.close()
+    token = create_access_token(user_id, payload.username, "user")
+    return {"token": token, "user": {"id": user_id, "username": payload.username, "email": payload.email, "display_name": payload.display_name.strip(), "role": "user", "avatar": avatar}}
+
+
+@app.post("/api/auth/login")
+def login(payload: LoginPayload) -> dict:
+    conn = connect()
+    row = conn.execute("SELECT * FROM users WHERE username = ?", (payload.username,)).fetchone()
+    if not row or not verify_password(payload.password, row["password_hash"]):
+        conn.close()
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    conn.execute("UPDATE users SET last_login = ? WHERE id = ?", (datetime.now().isoformat(timespec="seconds"), row["id"]))
+    conn.commit()
+    conn.close()
+    token = create_access_token(row["id"], row["username"], row["role"])
+    return {"token": token, "user": serialize_user(row)}
+
+
+@app.get("/api/auth/me")
+def me(user: dict = Depends(require_auth)) -> dict:
+    return {"user": user}
+
+
+@app.put("/api/auth/profile")
+def update_profile(payload: UpdateProfilePayload, user: dict = Depends(require_auth)) -> dict:
+    conn = connect()
+    updates = []
+    params = []
+    if payload.display_name:
+        updates.append("display_name = ?")
+        params.append(payload.display_name.strip())
+    if payload.email:
+        if conn.execute("SELECT 1 FROM users WHERE email = ? AND id != ?", (payload.email, user["id"])).fetchone():
+            conn.close()
+            raise HTTPException(status_code=409, detail="Email already in use")
+        updates.append("email = ?")
+        params.append(payload.email)
+    if updates:
+        params.append(user["id"])
+        conn.execute(f"UPDATE users SET {', '.join(updates)} WHERE id = ?", tuple(params))
+        conn.commit()
+    row = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
+    conn.close()
+    return {"user": serialize_user(row)}
+
+
+# ---------------------------------------------------------------------- admin routes
+
+@app.get("/api/admin/stats")
+def admin_stats(user: dict = Depends(require_role("admin"))) -> dict:
+    conn = connect()
+    users = conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]
+    apps = conn.execute("SELECT COUNT(*) AS n FROM apps").fetchone()["n"]
+    native = conn.execute("SELECT COUNT(*) AS n FROM apps WHERE file_path IS NOT NULL").fetchone()["n"]
+    reviews = conn.execute("SELECT COUNT(*) AS n FROM reviews").fetchone()["n"]
+    pending = conn.execute("SELECT COUNT(*) AS n FROM app_submissions WHERE status = 'pending'").fetchone()["n"]
+    conn.close()
+    return {"users": users, "apps": apps, "native_apps": native, "reviews": reviews, "pending_submissions": pending}
+
+
+@app.get("/api/admin/users")
+def admin_users(user: dict = Depends(require_role("admin")), limit: int = Query(50, ge=1, le=200)) -> dict:
+    conn = connect()
+    rows = conn.execute("SELECT * FROM users ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+    conn.close()
+    return {"users": [serialize_user(r) for r in rows]}
+
+
+@app.put("/api/admin/users/{user_id}/role")
+def admin_set_role(user_id: int, role: str = Query(..., pattern="^(user|developer|admin)$"), user: dict = Depends(require_role("admin"))) -> dict:
+    conn = connect()
+    if not conn.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone():
+        conn.close()
+        raise HTTPException(status_code=404, detail="User not found")
+    conn.execute("UPDATE users SET role = ? WHERE id = ?", (role, user_id))
+    conn.commit()
+    conn.close()
+    return {"user_id": user_id, "role": role}
+
+
+@app.delete("/api/admin/users/{user_id}")
+def admin_delete_user(user_id: int, user: dict = Depends(require_role("admin"))) -> dict:
+    if user_id == user["id"]:
+        raise HTTPException(status_code=400, detail="Cannot delete yourself")
+    conn = connect()
+    conn.execute("DELETE FROM app_submissions WHERE user_id = ? OR reviewer_id = ?", (user_id, user_id))
+    conn.execute("DELETE FROM user_library WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+    return {"deleted": True, "user_id": user_id}
+
+
+@app.get("/api/admin/apps")
+def admin_apps(user: dict = Depends(require_role("admin")), limit: int = Query(100, ge=1, le=500)) -> dict:
+    conn = connect()
+    rows = conn.execute(
+        f"SELECT {APP_COLUMNS} FROM apps a LEFT JOIN state s ON s.app_id = a.id ORDER BY a.id DESC LIMIT ?", (limit,)
+    ).fetchall()
+    conn.close()
+    return {"apps": [serialize_app(r) for r in rows]}
+
+
+@app.delete("/api/admin/apps/{slug}")
+def admin_delete_app(slug: str, user: dict = Depends(require_role("admin"))) -> dict:
+    conn = connect()
+    row = conn.execute("SELECT id, file_path FROM apps WHERE slug = ?", (slug,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="App not found")
+    app_id = row["id"]
+    file_path = row["file_path"]
+    conn.execute("DELETE FROM reviews WHERE app_id = ?", (app_id,))
+    conn.execute("DELETE FROM state WHERE app_id = ?", (app_id,))
+    conn.execute("DELETE FROM user_library WHERE app_id = ?", (app_id,))
+    conn.execute("DELETE FROM app_submissions WHERE app_id = ?", (app_id,))
+    conn.execute("DELETE FROM apps WHERE id = ?", (app_id,))
+    conn.commit()
+    conn.close()
+    if file_path:
+        try:
+            path = resolve_upload(file_path)
+            path.unlink(missing_ok=True)
+        except HTTPException:
+            pass
+    return {"deleted": True, "slug": slug}
+
+
+@app.get("/api/admin/submissions")
+def admin_submissions(user: dict = Depends(require_role("admin")), status: Optional[str] = None) -> dict:
+    conn = connect()
+    if status:
+        rows = conn.execute(
+            "SELECT s.*, u.username, u.display_name, a.name AS app_name FROM app_submissions s JOIN users u ON u.id = s.user_id LEFT JOIN apps a ON a.id = s.app_id WHERE s.status = ? ORDER BY s.submitted_at DESC", (status,)
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT s.*, u.username, u.display_name, a.name AS app_name FROM app_submissions s JOIN users u ON u.id = s.user_id LEFT JOIN apps a ON a.id = s.app_id ORDER BY s.submitted_at DESC"
+        ).fetchall()
+    conn.close()
+    return {"submissions": [dict(r) for r in rows]}
+
+
+@app.put("/api/admin/submissions/{submission_id}/review")
+def admin_review_submission(submission_id: int, status: str = Query(..., pattern="^(approved|rejected)$"), notes: str = "", user: dict = Depends(require_role("admin"))) -> dict:
+    conn = connect()
+    sub = conn.execute("SELECT * FROM app_submissions WHERE id = ?", (submission_id,)).fetchone()
+    if not sub:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Submission not found")
+    conn.execute(
+        "UPDATE app_submissions SET status = ?, reviewed_at = ?, reviewer_id = ?, notes = ? WHERE id = ?",
+        (status, datetime.now().isoformat(timespec="seconds"), user["id"], notes, submission_id),
+    )
+    conn.commit()
+    conn.close()
+    return {"submission_id": submission_id, "status": status}
+
+
+# ---------------------------------------------------------------------- developer routes
+
+@app.post("/api/developer/submit")
+def developer_submit(payload: dict, user: dict = Depends(require_role("developer", "admin"))) -> dict:
+    conn = connect()
+    cur = conn.execute(
+        "INSERT INTO app_submissions (user_id, status, submitted_at) VALUES (?, 'pending', ?)",
+        (user["id"], datetime.now().isoformat(timespec="seconds")),
+    )
+    conn.commit()
+    sub_id = cur.lastrowid
+    conn.close()
+    return {"submission_id": sub_id, "status": "pending"}
+
+
+@app.get("/api/developer/submissions")
+def developer_submissions(user: dict = Depends(require_role("developer", "admin"))) -> dict:
+    conn = connect()
+    rows = conn.execute(
+        "SELECT s.*, a.name AS app_name FROM app_submissions s LEFT JOIN apps a ON a.id = s.app_id WHERE s.user_id = ? ORDER BY s.submitted_at DESC", (user["id"],)
+    ).fetchall()
+    conn.close()
+    return {"submissions": [dict(r) for r in rows]}
+
+
+@app.get("/api/developer/stats")
+def developer_stats(user: dict = Depends(require_role("developer", "admin"))) -> dict:
+    conn = connect()
+    apps = conn.execute("SELECT COUNT(*) AS n FROM apps WHERE developer = ?", (user["display_name"],)).fetchone()["n"]
+    downloads = conn.execute("SELECT COALESCE(SUM(downloads), 0) AS n FROM apps WHERE developer = ?", (user["display_name"],)).fetchone()["n"]
+    conn.close()
+    return {"apps": apps, "downloads": downloads}
 
 
 @app.delete("/api/apps/{slug}")
