@@ -126,12 +126,12 @@ export function Topbar() {
                 aria-label="Account menu"
               >
                 {isAuthenticated && user ? (
-                  <span className="relative grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-brand via-[#A855F7] to-aqua text-[11px] font-bold text-white">
+                  <span className="relative grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-brand via-[#34D399] to-aqua text-[11px] font-bold text-white">
                     {user.avatar}
                     <span className="absolute inset-0 bg-[radial-gradient(100%_60%_at_30%_0%,rgba(255,255,255,.5),transparent)]" />
                   </span>
                 ) : (
-                  <span className="relative grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-brand via-[#A855F7] to-aqua text-[11px] font-bold text-white">
+                  <span className="relative grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-brand via-[#34D399] to-aqua text-[11px] font-bold text-white">
                     <User size={14} />
                     <span className="absolute inset-0 bg-[radial-gradient(100%_60%_at_30%_0%,rgba(255,255,255,.5),transparent)]" />
                   </span>

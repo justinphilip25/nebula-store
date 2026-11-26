@@ -87,7 +87,7 @@ export function InstallButton({
         !hero && variant === "large" && "h-14 min-w-[180px] px-8 text-sm",
         !hero && variant === "default" && "h-11 min-w-[132px] px-6 text-[13px]",
         !hero && installed && "border border-line bg-raised text-ink hover:border-brand/50",
-        !hero && !installed && "bg-gradient-to-r from-[#8B6BFF] via-brand to-[#5B3BE0] text-white shadow-glow hover:brightness-110",
+        !hero && !installed && "bg-gradient-to-r from-[#34D399] via-brand to-[#059669] text-white shadow-glow hover:brightness-110",
         className,
       )}
       aria-label={

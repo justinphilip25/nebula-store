@@ -49,7 +49,7 @@ export function ratingLabel(rating: number): string {
 }
 
 export const categoryTheme: Record<string, { from: string; to: string }> = {
-  games: { from: "#FF4D8D", to: "#7C5CFF" },
+  games: { from: "#34D399", to: "#10B981" },
   social: { from: "#22D3EE", to: "#3B82F6" },
   productivity: { from: "#FBBF24", to: "#F97316" },
   photography: { from: "#F472B6", to: "#8B5CF6" },

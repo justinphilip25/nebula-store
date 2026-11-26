@@ -12,37 +12,37 @@ export function AppMark({ className = "h-9 w-9", title = "Nebula Store" }: AppMa
     <svg viewBox="0 0 512 512" className={className} role="img" aria-label={title}>
       <defs>
         <linearGradient id="nm-tile" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#1B1533" />
-          <stop offset="0.52" stopColor="#0C0D18" />
-          <stop offset="1" stopColor="#06070E" />
+          <stop offset="0" stopColor="#0D1F17" />
+          <stop offset="0.52" stopColor="#08120E" />
+          <stop offset="1" stopColor="#040A07" />
         </linearGradient>
         <radialGradient id="nm-violet" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#8B5CF6" stopOpacity="0.8" />
-          <stop offset="0.55" stopColor="#6D28D9" stopOpacity="0.25" />
-          <stop offset="1" stopColor="#6D28D9" stopOpacity="0" />
+          <stop offset="0" stopColor="#10B981" stopOpacity="0.8" />
+          <stop offset="0.55" stopColor="#059669" stopOpacity="0.25" />
+          <stop offset="1" stopColor="#059669" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="nm-cyan" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#22D3EE" stopOpacity="0.55" />
-          <stop offset="0.6" stopColor="#0891B2" stopOpacity="0.14" />
-          <stop offset="1" stopColor="#0891B2" stopOpacity="0" />
+          <stop offset="0" stopColor="#34D399" stopOpacity="0.55" />
+          <stop offset="0.6" stopColor="#0D9488" stopOpacity="0.14" />
+          <stop offset="1" stopColor="#0D9488" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="nm-pink" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#FF5C8A" stopOpacity="0.5" />
-          <stop offset="0.65" stopColor="#DB2777" stopOpacity="0.12" />
-          <stop offset="1" stopColor="#DB2777" stopOpacity="0" />
+          <stop offset="0" stopColor="#34D399" stopOpacity="0.5" />
+          <stop offset="0.65" stopColor="#059669" stopOpacity="0.12" />
+          <stop offset="1" stopColor="#059669" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="nm-planet" cx="0.34" cy="0.28" r="0.85">
-          <stop offset="0" stopColor="#D8CBFF" />
-          <stop offset="0.3" stopColor="#9B7BFF" />
-          <stop offset="0.66" stopColor="#6338F0" />
-          <stop offset="1" stopColor="#2A1160" />
+          <stop offset="0" stopColor="#D1FAE5" />
+          <stop offset="0.3" stopColor="#6EE7B7" />
+          <stop offset="0.66" stopColor="#10B981" />
+          <stop offset="1" stopColor="#064E3B" />
         </radialGradient>
         <linearGradient id="nm-ring" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#C4B5FD" />
-          <stop offset="0.34" stopColor="#8B6BFF" />
-          <stop offset="0.63" stopColor="#22D3EE" />
-          <stop offset="0.86" stopColor="#FF5C8A" />
-          <stop offset="1" stopColor="#FFB08A" />
+          <stop offset="0" stopColor="#D1FAE5" />
+          <stop offset="0.34" stopColor="#34D399" />
+          <stop offset="0.63" stopColor="#34D399" />
+          <stop offset="0.86" stopColor="#34D399" />
+          <stop offset="1" stopColor="#064E3B" />
         </linearGradient>
         <radialGradient id="nm-specular" cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.62" />
@@ -56,7 +56,7 @@ export function AppMark({ className = "h-9 w-9", title = "Nebula Store" }: AppMa
         <linearGradient id="nm-rim" x1="0" y1="0" x2="0.9" y2="1">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.55" />
           <stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.06" />
-          <stop offset="1" stopColor="#22D3EE" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#34D399" stopOpacity="0.35" />
         </linearGradient>
         <filter id="nm-soft" x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur stdDeviation="12" />
@@ -114,7 +114,7 @@ export function AppMark({ className = "h-9 w-9", title = "Nebula Store" }: AppMa
         </g>
       </g>
 
-      <circle cx="404" cy="318" r="12" fill="#E7DBFF" filter="url(#nm-tiny)" opacity="0.85" />
+      <circle cx="404" cy="318" r="12" fill="#D1FAE5" filter="url(#nm-tiny)" opacity="0.85" />
       <circle cx="404" cy="318" r="7" fill="#FFFFFF" />
 
       <g fill="#FFFFFF">

@@ -18,8 +18,8 @@ import { AppIcon } from "../components/AppIcon";
 import { SectionHeading } from "../components/SectionHeading";
 
 const PALETTES: Array<{ from: string; to: string }> = [
-  { from: "#7C5CFF", to: "#5B3BE0" },
-  { from: "#22D3EE", to: "#0EA5E9" },
+  { from: "#10B981", to: "#059669" },
+  { from: "#34D399", to: "#14B8A6" },
   { from: "#F472B6", to: "#DB2777" },
   { from: "#FBBF24", to: "#F97316" },
   { from: "#34D399", to: "#059669" },

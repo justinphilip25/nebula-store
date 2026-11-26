@@ -55,7 +55,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #8b74ff;
+    outline: 2px solid #34d399;
     outline-offset: 2px;
   }
 }
@@ -79,7 +79,7 @@
   }
 
   .text-gradient {
-    background: linear-gradient(110deg, #fff 10%, #c9bcff 50%, #7fe9ff 90%);
+    background: linear-gradient(110deg, #059669 10%, #10b981 50%, #34d399 90%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -168,7 +168,7 @@ body::-webkit-scrollbar-thumb {
   height: 520px;
   top: -160px;
   left: 12%;
-  background: #7c5cff;
+  background: #10b981;
 }
 
 .aurora span:nth-child(2) {
@@ -176,7 +176,7 @@ body::-webkit-scrollbar-thumb {
   height: 460px;
   top: 18%;
   right: -140px;
-  background: #22d3ee;
+  background: #34d399;
 }
 
 .aurora span:nth-child(3) {
@@ -184,6 +184,6 @@ body::-webkit-scrollbar-thumb {
   height: 380px;
   bottom: -120px;
   left: 38%;
-  background: #ff5c8a;
+  background: #059669;
   opacity: 0.22;
 }
